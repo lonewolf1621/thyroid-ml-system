@@ -50,6 +50,7 @@ def test_image_prediction_shape():
     body = r.json()
     assert body["prediction"] in {"benign", "malignant"}
     assert abs(sum(body["probabilities"].values()) - 1) < 1e-3
+    assert body["threshold"] == 0.5 and "cannot verify" in body["warning"]
 
 
 def test_non_image_rejected():
@@ -146,3 +147,39 @@ def test_admin_can_switch_features_off(monkeypatch):
     assert client.post("/admin/api/reset-stats", headers=AH).status_code == 422
     assert client.post("/admin/api/reset-stats?confirm=RESET", headers=AH).status_code == 200
     admin.settings.update(admin.DEFAULT_SETTINGS)
+
+
+def test_demo_page_trust_and_stale_controls():
+    text = client.get("/").text
+    for phrase in [
+        "use synthetic/demo data only",
+        "previous result cleared",
+        "f.reset()",
+        "Remove image",
+        "cannot verify that an image is an ultrasound",
+        "unitless uptake ratio",
+        "dataset source code",
+        "/model-card",
+        "aria-live=\"polite\"",
+        "name=\"model_name\"",
+    ]:
+        assert phrase in text
+
+
+def test_predict_score_metadata():
+    body = client.post("/predict", json=NORMAL).json()
+    assert body["threshold"] == 0.5
+    assert "Uncalibrated model score" in body["score_note"]
+
+
+def test_batch_warns_defaulted_and_unknown_columns_and_model_choice():
+    csv = "age,sex,TSH,T3,TT4,T4U,FTI,extra\n45,F,1.3,2.0,110,1.0,110,x\n"
+    r = client.post("/predict/batch?model_name=LogisticRegression",
+                    files={"file": ("p.csv", csv.encode(), "text/csv")})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["model"] == "LogisticRegression"
+    assert "on_thyroxine" in body["defaulted_columns"]
+    assert body["unknown_columns"] == ["extra"]
+    assert any("defaulted" in w for w in body["warnings"])
+    assert any("ignored" in w for w in body["warnings"])

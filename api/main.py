@@ -172,12 +172,12 @@ def predict(data: PatientData, model_name: str = "RandomForest"):
     p_hypo = float(proba[classes.index(HYPOTHYROID_CLASS)])
     label = "hypothyroid" if p_hypo >= 0.5 else "negative"
 
+    # Privacy: never log lab values or other submitted inputs.
     logging.info({
         "model": model_name,
         "version": MODEL_VERSION,
         "prediction": label,
-        "probability_hypothyroid": p_hypo,
-        "input": data.model_dump(),
+        "probability_hypothyroid": round(p_hypo, 4),
     })
 
     admin.count(f"tabular:{model_name}:{label}")
@@ -187,6 +187,8 @@ def predict(data: PatientData, model_name: str = "RandomForest"):
         "model_version": MODEL_VERSION,
         "prediction": label,
         "probability_hypothyroid": round(p_hypo, 4),
+        "threshold": 0.5,
+        "score_note": "Uncalibrated model score, not a diagnosis or personal risk estimate.",
         "disclaimer": "Research demo only. Not for clinical use.",
     }
 
@@ -230,6 +232,18 @@ async def predict_batch(file: UploadFile = File(..., description="CSV, one patie
     if len(raw) > MAX_BATCH_ROWS:
         raise HTTPException(status_code=413, detail=f"At most {MAX_BATCH_ROWS} rows per request")
     raw.columns = [c.strip().replace(" ", "_") for c in raw.columns]
+    expected = list(PatientData.model_fields)
+    received = list(raw.columns)
+    unknown_columns = [c for c in received if c not in expected]
+    defaulted_columns = [c for c in expected if c not in received]
+    warnings = []
+    if defaulted_columns:
+        warnings.append(
+            f"{len(defaulted_columns)} optional column(s) were missing and defaulted: "
+            + ", ".join(defaulted_columns)
+        )
+    if unknown_columns:
+        warnings.append("Unknown column(s) were ignored: " + ", ".join(unknown_columns))
 
     valid, results, errors = [], [], []
     for i, rec in enumerate(raw.to_dict(orient="records"), start=1):
@@ -266,6 +280,10 @@ async def predict_batch(file: UploadFile = File(..., description="CSV, one patie
         "hypothyroid": sum(r["prediction"] == "hypothyroid" for r in results),
         "results": results,
         "errors": errors,
+        "warnings": warnings,
+        "defaulted_columns": defaulted_columns,
+        "unknown_columns": unknown_columns,
+        "threshold": 0.5,
         "disclaimer": "Research demo only. Not for clinical use.",
     }
 
