@@ -17,6 +17,9 @@ import json
 MODEL_PATH = Path(__file__).resolve().parents[1] / "image_models" / "cancer_efficientnet.pth"
 # Optional sidecar written by src/train_image_model.py: preprocessing + evaluation metrics.
 CARD_PATH = MODEL_PATH.with_suffix(".json")
+# Pixel limit, checked before decoding: a small file can expand to hundreds of MB
+# of memory, more than the 512 MB instance has. Ultrasound images are far smaller.
+MAX_IMAGE_PIXELS = 25_000_000
 LABELS = {0: "benign", 1: "malignant"}
 
 
@@ -108,16 +111,31 @@ def _gradcam_png(img, class_idx: int, original: Image.Image) -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
+def _open_image(data: bytes) -> Image.Image:
+    """Decode an upload to RGB, answering 4xx for anything that can't be used."""
+    too_large = HTTPException(
+        status_code=413,
+        detail=f"Image dimensions too large (at most {MAX_IMAGE_PIXELS // 1_000_000} megapixels)")
+    try:
+        image = Image.open(io.BytesIO(data))
+        if image.width * image.height > MAX_IMAGE_PIXELS:
+            raise too_large
+        return image.convert("RGB")
+    except Image.DecompressionBombError:
+        raise too_large
+    except UnidentifiedImageError:
+        raise HTTPException(status_code=400, detail="Not a valid image file")
+    except (OSError, SyntaxError, ValueError):  # what Pillow raises for damaged files
+        raise HTTPException(status_code=400, detail="Image file is damaged or incomplete")
+
+
 async def predict_image(file: UploadFile, explain: bool = False):
     data = await file.read()
     if not data:
         raise HTTPException(status_code=400, detail="Empty file")
     if len(data) > 10 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Image larger than 10 MB")
-    try:
-        image = Image.open(io.BytesIO(data)).convert("RGB")
-    except UnidentifiedImageError:
-        raise HTTPException(status_code=400, detail="Not a valid image file")
+    image = _open_image(data)
 
     _load()
     img = _transform(image).unsqueeze(0)
@@ -131,7 +149,7 @@ async def predict_image(file: UploadFile, explain: bool = False):
         "probabilities": {LABELS[i]: round(float(p), 4) for i, p in enumerate(probs)},
         "model": "EfficientNet-B0 (transfer learning)",
         "threshold": 0.5,
-        "input_spec": "Thyroid ultrasound JPG/PNG, max 10 MB; resized for EfficientNet-B0.",
+        "input_spec": "Thyroid ultrasound JPG/PNG, max 10 MB and 25 megapixels; resized for EfficientNet-B0.",
         "warning": ("The model cannot verify that this is a thyroid ultrasound. "
                     "Non-ultrasound or out-of-distribution images may still receive a label; "
                     "this is a demo model score, not a diagnosis."),
