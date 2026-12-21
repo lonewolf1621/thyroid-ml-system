@@ -7,7 +7,7 @@ DEMO_HTML = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Thyroid ML System · Demo</title>
 <style>
-  :root { --ink:#1d2433; --muted:#5b6578; --line:#dfe3ea; --accent:#2457d6; --bg:#f6f7fa; }
+  :root { --ink:#1d2433; --muted:#3f4a5f; --line:#dfe3ea; --accent:#2457d6; --bg:#f6f7fa; }
   * { box-sizing: border-box; }
   body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
   main { max-width: 980px; margin: 0 auto; padding: 32px 20px 60px; }
@@ -15,7 +15,15 @@ DEMO_HTML = """<!DOCTYPE html>
   .sub { color: var(--muted); margin: 0 0 8px; }
   .note { font-size: 13px; color: #8a4b00; background:#fff4e5; border:1px solid #ffd9a8; padding:8px 12px; border-radius:8px; margin: 12px 0 24px; }
   .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .privacy { font-size:13px; background:#eef6ff; border:1px solid #b9d4ff; padding:10px 12px; border-radius:8px; margin:0 0 20px; }
+  .hint { font-size:12px; color:var(--muted); margin-top:8px; }
+  .checkrow { flex-direction:row !important; align-items:center; gap:8px; color:var(--ink); font-size:14px; margin-top:12px; }
+  .checkrow input { width:20px; height:20px; flex:0 0 auto; }
+  :focus-visible { outline:3px solid #f2b705; outline-offset:2px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; } th,td { border:1px solid var(--line); padding:6px; text-align:left; }
+  #imgPreview { max-width:100%; max-height:320px; display:none; margin-top:10px; border-radius:8px; }
+  .secondary { background:#eef2fb; color:var(--accent); }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } .fields { grid-template-columns: repeat(2,1fr); } main{padding:20px 14px 44px} } @media (max-width:520px){.fields,.checks{grid-template-columns:1fr} .presets{flex-wrap:wrap}}
   section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; }
   h2 { font-size: 17px; margin: 0 0 14px; }
   .fields { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; }
@@ -42,28 +50,30 @@ DEMO_HTML = """<!DOCTYPE html>
   <p class="sub">Hypothyroidism risk from lab values (scikit-learn / XGBoost pipelines) and benign vs malignant
   classification of thyroid images (EfficientNet-B0), served with FastAPI.</p>
   <div class="note">Portfolio research demo. Not a medical device and not for clinical decisions.</div>
+  <div class="privacy"><strong>Privacy:</strong> use synthetic/demo data only — do not enter real patient data. Uploaded images and CSVs are processed in memory and are not saved by the app. Prediction logs record model, outcome and score, but not lab values, image contents, CSV rows, names or identifiers. Operational logs may remain on the hosting instance until restart/redeploy; there is no user account or deletion control in this demo.</div>
 
   <div class="grid">
     <section>
-      <h2>Clinical data → hypothyroidism risk</h2>
+      <h2>Clinical data → hypothyroidism model score</h2><p class="hint">Model score at a 0.50 threshold; not a diagnosis or calibrated personal risk. Typical reference intervals vary by laboratory/assay, so check units before scoring.</p>
       <div class="presets">
         <button type="button" onclick="preset('normal')">Example: normal labs</button>
         <button type="button" onclick="preset('hypo')">Example: hypothyroid labs</button>
       </div>
       <form id="tab">
         <div class="fields">
-          <label>Age<input name="age" type="number" step="1" min="1" max="119" value="45" required></label>
+          <label>Age (years, 1–119)<input name="age" type="number" step="1" min="1" max="119" value="45" required></label>
           <label>Sex<select name="sex"><option>F</option><option>M</option></select></label>
           <label>Model<select name="model_name">
             <option>RandomForest</option><option>XGBoost</option><option>LogisticRegression</option></select></label>
-          <label>TSH (mU/L)<input name="TSH" type="number" step="0.01" min="0" value="1.3" required></label>
-          <label>T3 (nmol/L)<input name="T3" type="number" step="0.01" min="0" value="2.0" required></label>
-          <label>TT4 (nmol/L)<input name="TT4" type="number" step="0.1" min="0" value="110" required></label>
-          <label>T4U<input name="T4U" type="number" step="0.01" min="0" value="1.0" required></label>
-          <label>FTI<input name="FTI" type="number" step="0.1" min="0" value="110" required></label>
+          <label>TSH (mU/L, accepted 0–600)<input name="TSH" type="number" step="0.01" min="0" max="600" value="1.3" required></label>
+          <label>T3 (nmol/L, accepted 0–20)<input name="T3" type="number" step="0.01" min="0" max="20" value="2.0" required></label>
+          <label>TT4 (nmol/L, accepted 0–500)<input name="TT4" type="number" step="0.1" min="0" max="500" value="110" required></label>
+          <label>T4U (unitless uptake ratio, 0–5)<input name="T4U" type="number" step="0.01" min="0" max="5" value="1.0" required></label>
+          <label>FTI (unitless free-thyroxine index, 0–500)<input name="FTI" type="number" step="0.1" min="0" max="500" value="110" required></label>
           <label>Referral source<select name="referral_source">
-            <option>other</option><option>SVI</option><option>SVHC</option><option>SVHD</option><option>STMW</option></select></label>
+            <option value="other">other / unknown</option><option value="SVI">SVI (dataset source code)</option><option value="SVHC">SVHC (dataset source code)</option><option value="SVHD">SVHD (dataset source code)</option><option value="STMW">STMW (dataset source code)</option></select></label>
         </div>
+        <p class="hint">Referral codes are historical dataset source codes; their expansions are not documented in this repository. Choose “other / unknown” unless replicating the dataset.</p>
         <div class="checks">
           <label><input type="checkbox" name="on_thyroxine">On thyroxine</label>
           <label><input type="checkbox" name="on_antithyroid_medication">On antithyroid medication</label>
@@ -78,31 +88,32 @@ DEMO_HTML = """<!DOCTYPE html>
         </div>
         <button id="tabBtn" type="submit">Predict</button>
       </form>
-      <div class="result" id="tabOut">Result appears here.</div>
+      <div class="result" id="tabOut" role="status" aria-live="polite">Result appears here.</div>
     </section>
 
     <section>
-      <h2>Thyroid image → benign / malignant</h2>
+      <h2>Thyroid image → benign / malignant model score</h2><p class="hint">Use a thyroid ultrasound JPG/PNG, max 10 MB. The model cannot verify that an image is an ultrasound; non-ultrasound or out-of-distribution images can still receive a label, so treat the score as a demo output only.</p>
       <form id="img">
-        <label>Image (JPG or PNG)<input name="file" type="file" accept="image/*" required></label>
-        <label><input type="checkbox" name="explain" checked>Show Grad-CAM heatmap (where the model looked)</label>
+        <label>Thyroid ultrasound image (JPG or PNG, max 10 MB)<input id="imgFile" name="file" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required></label><img id="imgPreview" alt="Selected image preview"><button class="secondary" id="imgRemove" type="button">Remove image</button>
+        <label class="checkrow"><input type="checkbox" name="explain" checked><span>Show Grad-CAM heatmap (where the model looked)</span></label>
         <button id="imgBtn" type="submit">Classify image</button>
       </form>
-      <div class="result" id="imgOut">The first image request loads the model, so it can take ~30 seconds.</div>
+      <div class="result" id="imgOut" role="status" aria-live="polite">The first image request loads the model, so it can take ~30 seconds.</div>
     </section>
   </div>
 
   <section>
-    <h2>Batch: score a CSV of patients</h2>
-    <p>One patient per row, up to 1000 rows. Start from the <a href="/predict/batch/template">CSV template</a>.</p>
+    <h2>Batch: score a synthetic CSV</h2>
+    <p>One synthetic row per record, up to 1,000 rows / 2 MB. Start from the <a href="/predict/batch/template">CSV template</a>. Missing optional columns are defaulted and will be listed as a warning.</p>
     <form id="batch">
-      <label>CSV file<input name="file" type="file" accept=".csv,text/csv" required></label>
-      <button id="batchBtn" type="submit">Score CSV (RandomForest)</button>
+      <label>CSV file<input name="file" type="file" accept=".csv,text/csv" required></label><label>Model<select name="model_name"><option>RandomForest</option><option>XGBoost</option><option>LogisticRegression</option></select></label>
+      <button id="batchBtn" type="submit">Score CSV</button>
     </form>
-    <div class="result" id="batchOut">Results and a download link appear here.</div>
+    <div class="result" id="batchOut" role="status" aria-live="polite">Results and a download link appear here.</div>
   </section>
 
   <footer>
+    Model card & limitations: <a href="/model-card">/model-card</a> · Health: <a href="/health">/health</a> · Status: <a href="/status">/status</a> ·
     API docs: <a href="/docs">/docs</a> ·
     Code: <a href="https://github.com/lonewolf1621/thyroid-ml-system">github.com/lonewolf1621/thyroid-ml-system</a>
   </footer>
@@ -117,9 +128,20 @@ const PRESETS = {
   normal: {age:45, TSH:1.3, T3:2.0, TT4:110, T4U:1.0, FTI:110},
   hypo:   {age:55, TSH:60,  T3:0.5, TT4:40,  T4U:1.0, FTI:40}
 };
-function preset(k){ const f=document.getElementById('tab'); for (const [n,v] of Object.entries(PRESETS[k])) f.elements[n].value=v; }
-function pct(x){ return (x*100).toFixed(1) + '%'; }
-function bar(x){ return '<div class="bar"><div style="width:' + Math.round(x*100) + '%"></div></div>'; }
+function stale(id,msg){document.getElementById(id).textContent=msg||'Inputs changed — previous result cleared. Run again to update.';}
+function preset(k){ const f=document.getElementById('tab'); f.reset(); for (const [n,v] of Object.entries(PRESETS[k])) f.elements[n].value=v; stale('tabOut','Example loaded — previous result cleared. Press Predict.'); }
+function pct(x){ if(x<0.01)return '<1%'; if(x>0.99)return '>99%'; return (x*100).toFixed(1)+'%'; }
+function bar(x){ return '<div class="bar" aria-hidden="true"><div style="width:' + Math.round(x*100) + '%"></div></div>'; }
+function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function plainError(j){ if(typeof j.detail==='string')return j.detail; if(Array.isArray(j.detail))return j.detail.map(e=>{const f=(e.loc||[]).filter(x=>x!=='body').join('.')||'input'; return f+': '+e.msg;}).join('; '); return 'Request failed'; }
+for(const [form,out] of [['tab','tabOut'],['img','imgOut'],['batch','batchOut']]){
+ const el=document.getElementById(form);
+ el.addEventListener('input',()=>stale(out)); el.addEventListener('change',()=>stale(out));
+}
+let previewUrl=null;
+const imgFile=document.getElementById('imgFile'), imgPreview=document.getElementById('imgPreview');
+imgFile.addEventListener('change',()=>{ if(previewUrl)URL.revokeObjectURL(previewUrl); const f=imgFile.files[0]; if(f){previewUrl=URL.createObjectURL(f);imgPreview.src=previewUrl;imgPreview.style.display='block';}else{imgPreview.removeAttribute('src');imgPreview.style.display='none';} stale('imgOut','Image changed — previous result cleared. Classify again.'); });
+document.getElementById('imgRemove').addEventListener('click',()=>{imgFile.value=''; if(previewUrl)URL.revokeObjectURL(previewUrl); previewUrl=null; imgPreview.removeAttribute('src'); imgPreview.style.display='none'; stale('imgOut','Image removed — previous result cleared.');});
 
 document.getElementById('tab').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -132,10 +154,11 @@ document.getElementById('tab').addEventListener('submit', async (e) => {
     const r = await fetch('/predict?model_name=' + encodeURIComponent(f.model_name.value),
       {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
     const j = await r.json();
-    if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail));
-    out.innerHTML = '<div class="big">' + (j.prediction === 'hypothyroid' ? 'Hypothyroid' : 'Negative') + '</div>'
-      + 'Probability of hypothyroidism: <b>' + pct(j.probability_hypothyroid) + '</b>' + bar(j.probability_hypothyroid)
-      + '<div style="margin-top:6px;color:#5b6578">' + j.model + ' · model ' + j.model_version + '</div>';
+    if (!r.ok) throw new Error(plainError(j));
+    out.innerHTML = '<div class="big">' + (j.prediction === 'hypothyroid' ? 'Hypothyroid model label' : 'Negative model label') + '</div>'
+      + 'Hypothyroid model score: <b>' + pct(j.probability_hypothyroid) + '</b> (threshold 50%; not calibrated personal risk)' + bar(j.probability_hypothyroid)
+      + '<div class="hint">Scores are capped in display at &lt;1% / &gt;99%. Tabular AUC near 1.0 reflects a strongly separable historical dataset and may not generalise; see <a href="/model-card">model card</a>.</div>'
+      + '<div style="margin-top:6px;color:var(--muted)">' + esc(j.model) + ' · model ' + esc(j.model_version) + '</div>';
   } catch (err) { out.textContent = 'Error: ' + err.message; }
   btn.disabled = false;
 });
@@ -149,12 +172,14 @@ document.getElementById('img').addEventListener('submit', async (e) => {
   try {
     const r = await fetch('/predict-image' + (explain ? '?explain=true' : ''), {method:'POST', body: fd});
     const j = await r.json();
-    if (!r.ok) throw new Error(j.detail || 'Request failed');
-    out.innerHTML = '<div class="big">' + j.prediction[0].toUpperCase() + j.prediction.slice(1) + '</div>'
-      + 'Confidence: <b>' + pct(j.confidence) + '</b>' + bar(j.confidence)
-      + '<div style="margin-top:6px;color:#5b6578">' + j.model + '</div>'
+    if (!r.ok) throw new Error(plainError(j));
+    const probs=j.probabilities||{};
+    out.innerHTML = '<div class="big">' + esc(j.prediction[0].toUpperCase() + j.prediction.slice(1)) + ' model label</div>'
+      + 'Benign score: <b>' + pct(probs.benign ?? (j.prediction==='benign'?j.confidence:1-j.confidence)) + '</b> · Malignant score: <b>' + pct(probs.malignant ?? (j.prediction==='malignant'?j.confidence:1-j.confidence)) + '</b> (threshold 50%)' + bar(j.confidence)
+      + '<div class="hint">' + esc(j.warning || 'The model cannot verify this is a thyroid ultrasound; non-ultrasound images may still receive a label.') + '</div>'
+      + '<div style="margin-top:6px;color:var(--muted)">' + esc(j.model) + '</div>'
       + (j.gradcam_png_base64 ? '<img alt="Grad-CAM heatmap" style="max-width:100%;margin-top:10px;border-radius:6px" src="data:image/png;base64,'
-         + j.gradcam_png_base64 + '"><div style="color:#5b6578;font-size:13px">' + j.gradcam_note + '</div>' : '');
+         + j.gradcam_png_base64 + '"><div style="color:var(--muted);font-size:13px">' + esc(j.gradcam_note) + '</div>' : '');
   } catch (err) { out.textContent = 'Error: ' + err.message; }
   btn.disabled = false;
 });
@@ -162,19 +187,24 @@ document.getElementById('img').addEventListener('submit', async (e) => {
 document.getElementById('batch').addEventListener('submit', async (e) => {
   e.preventDefault();
   const out = document.getElementById('batchOut'), btn = document.getElementById('batchBtn');
-  const file = e.target.file.files[0];
+  const file = e.target.file.files[0], model=e.target.model_name.value;
   btn.disabled = true; out.textContent = 'Scoring…';
   try {
     const fd = new FormData(); fd.append('file', file);
-    const r = await fetch('/predict/batch', {method:'POST', body: fd});
+    const r = await fetch('/predict/batch?model_name='+encodeURIComponent(model), {method:'POST', body: fd});
     const j = await r.json();
-    if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail));
+    if (!r.ok) throw new Error(plainError(j));
     const fd2 = new FormData(); fd2.append('file', file);
-    const csv = await (await fetch('/predict/batch?output=csv', {method:'POST', body: fd2})).blob();
-    const url = URL.createObjectURL(csv);
+    const csvResp = await fetch('/predict/batch?output=csv&model_name='+encodeURIComponent(model), {method:'POST', body: fd2});
+    if(!csvResp.ok) throw new Error(plainError(await csvResp.json()));
+    const url = URL.createObjectURL(await csvResp.blob());
+    const rows=(j.results||[]).map(x=>'<tr><td>'+x.row+'</td><td>'+esc(x.prediction)+'</td><td>'+pct(x.probability_hypothyroid)+'</td></tr>').join('');
+    const errs=(j.errors||[]).map(x=>'<tr><td>'+x.row+'</td><td>error</td><td>'+esc(x.errors.join('; '))+'</td></tr>').join('');
     out.innerHTML = '<div class="big">' + j.scored + ' scored · ' + j.hypothyroid + ' flagged hypothyroid</div>'
-      + (j.errors.length ? '<div>' + j.errors.length + ' row(s) had errors, e.g. row ' + j.errors[0].row + ': ' + j.errors[0].errors[0] + '</div>' : '')
-      + '<a download="thyroid_predictions.csv" href="' + url + '">Download predictions (CSV)</a>';
+      + '<div>Model: '+esc(j.model)+' · threshold 50%; scores capped at &lt;1% / &gt;99% in display.</div>'
+      + ((j.warnings||[]).length ? '<div class="hint"><strong>Warning:</strong> '+j.warnings.map(esc).join('<br>')+'</div>' : '')
+      + '<table><thead><tr><th>Row</th><th>Result</th><th>Model score / error</th></tr></thead><tbody>'+rows+errs+'</tbody></table>'
+      + '<p><a download="thyroid_predictions.csv" href="' + url + '">Download predictions (CSV)</a></p>';
   } catch (err) { out.textContent = 'Error: ' + err.message; }
   btn.disabled = false;
 });

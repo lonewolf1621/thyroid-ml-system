@@ -130,6 +130,11 @@ async def predict_image(file: UploadFile, explain: bool = False):
         "confidence": round(float(probs[pred]), 4),
         "probabilities": {LABELS[i]: round(float(p), 4) for i, p in enumerate(probs)},
         "model": "EfficientNet-B0 (transfer learning)",
+        "threshold": 0.5,
+        "input_spec": "Thyroid ultrasound JPG/PNG, max 10 MB; resized for EfficientNet-B0.",
+        "warning": ("The model cannot verify that this is a thyroid ultrasound. "
+                    "Non-ultrasound or out-of-distribution images may still receive a label; "
+                    "this is a demo model score, not a diagnosis."),
     }
     if explain:
         result["gradcam_png_base64"] = _gradcam_png(img, pred, image)

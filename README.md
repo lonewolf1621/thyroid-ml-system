@@ -44,7 +44,7 @@ flowchart LR
 | XGBoost | 1.000 (0.99995) |
 | LogisticRegression | 0.983 |
 
-The dataset is strongly separable on TSH and FTI, which is why tree models reach ~1.0; LogisticRegression is the more conservative reference point.
+The dataset is strongly separable on TSH and FTI, which is why tree models reach ~1.0; LogisticRegression is the more conservative reference point. **Caution:** a near-perfect AUC on one historical 80/20 split is a separability/leakage warning, not evidence of clinical performance. It has not been established by external validation or a properly nested cross-validation study, and displayed scores are uncalibrated model scores.
 
 **Image model** (EfficientNet-B0, ImageNet transfer learning, trained on TN5000's official train split, best epoch chosen on its validation split):
 
@@ -96,7 +96,7 @@ Only the lab values, age and sex are required; flags default to `"f"`. Inputs ar
 - **Reproducible environment:** Python 3.11, scikit-learn pinned to 1.8.0 (the version the pickles were saved with), CPU-only PyTorch wheels to keep the image small.
 - **Fits a 512 MB instance:** PyTorch and the image weights load on the first image request, so the tabular API starts instantly.
 - **Model card:** retrained weights ship with `cancer_efficientnet.json` (preprocessing, training settings, val/test metrics); the API reads normalisation from it, so new weights drop in without code changes.
-- **Privacy:** prediction logs contain model inputs and outputs only, no names or identifiers.
+- **Privacy:** use synthetic/demo data only. Uploaded images/CSVs are processed in memory and not saved by the app. Prediction logs record model, outcome and score only — not lab values, image contents, CSV rows, names or identifiers. Operational logs may remain on the hosting instance until restart/redeploy; the demo has no accounts or deletion control.
 - **Explainability:** Grad-CAM on the last EfficientNet feature block, computed on request so normal predictions stay fast. It shows where the model looked; it is a sanity check, not a localisation of the nodule.
 
 ## Owner admin
@@ -160,7 +160,7 @@ tests/          API and data tests (pytest, run in GitHub Actions)
 
 ## Limitations
 
-This is a portfolio project. Neither model is validated for clinical use; images from other scanners and hospitals may perform worse than the reported test set, and the tabular dataset is decades old and small.
+This is a portfolio project. Neither model is validated for clinical use; images from other scanners and hospitals may perform worse than the reported test set, and the tabular dataset is decades old and small. The image model cannot verify that an upload is a thyroid ultrasound, so non-ultrasound/out-of-distribution images may still receive a label. CSV scoring warns when optional columns are missing/defaulted or unknown columns are ignored, reports per-row errors, and lets the demo user choose among the three tabular models.
 
 ---
 
