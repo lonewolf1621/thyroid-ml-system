@@ -58,6 +58,37 @@ def test_non_image_rejected():
     assert r.status_code == 400
 
 
+def _png(size, mode="L"):
+    buf = io.BytesIO()
+    Image.effect_noise(size, 50).convert(mode).save(buf, "PNG")
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("fmt", ["PNG", "JPEG"])
+def test_damaged_image_rejected(fmt):
+    buf = io.BytesIO()
+    Image.effect_noise((300, 300), 50).save(buf, fmt)
+    data = buf.getvalue()
+    r = client.post("/predict-image", files={"file": ("cut", data[: len(data) // 2], "image/png")})
+    assert r.status_code == 400 and "damaged" in r.json()["detail"]
+
+
+def test_corrupted_png_chunk_rejected():
+    data = bytearray(_png((300, 300)))
+    data[len(data) // 2] ^= 0xFF
+    r = client.post("/predict-image", files={"file": ("bad.png", bytes(data), "image/png")})
+    assert r.status_code == 400
+
+
+@pytest.mark.parametrize("side", [5001, 14000])  # just over our limit; over Pillow's own limit
+def test_huge_image_rejected(side):
+    buf = io.BytesIO()
+    Image.new("L", (side, side)).save(buf, "PNG")
+    assert len(buf.getvalue()) < 10 * 1024 * 1024
+    r = client.post("/predict-image", files={"file": ("big.png", buf.getvalue(), "image/png")})
+    assert r.status_code == 413 and "megapixels" in r.json()["detail"]
+
+
 def test_model_card_endpoint():
     assert client.get("/model-card").status_code == 200
 
@@ -120,6 +151,30 @@ def test_admin_requires_token(monkeypatch):
     assert client.get("/admin/api/stats").status_code == 401
     assert client.get("/admin/api/stats", headers={"X-Admin-Token": "nope" * 8}).status_code == 401
     assert client.get("/admin").status_code == 200
+    admin._failures.clear()
+
+
+def _failed_logins(n, header, value):
+    return [client.get("/admin/api/stats", headers={"X-Admin-Token": "wrong", header: value(i)}).status_code
+            for i in range(n)]
+
+
+@pytest.mark.parametrize("header", ["X-Forwarded-For", "CF-Connecting-IP"])
+def test_admin_limit_ignores_forged_headers(monkeypatch, header):
+    admin = _admin_env(monkeypatch)
+    monkeypatch.delenv("RENDER", raising=False)
+    codes = _failed_logins(12, header, lambda i: f"10.0.0.{i}")
+    assert codes == [401] * 10 + [429] * 2
+    admin._failures.clear()
+
+
+def test_admin_limit_is_per_visitor_on_render(monkeypatch):
+    admin = _admin_env(monkeypatch)
+    monkeypatch.setenv("RENDER", "true")
+    codes = _failed_logins(12, "CF-Connecting-IP", lambda i: "203.0.113.7")
+    assert codes == [401] * 10 + [429] * 2
+    owner = client.get("/admin/api/stats", headers={**AH, "CF-Connecting-IP": "203.0.113.8"})
+    assert owner.status_code == 200
     admin._failures.clear()
 
 

@@ -115,9 +115,23 @@ def admin_enabled() -> bool:
     return len(os.getenv("ADMIN_TOKEN", "")) >= MIN_TOKEN_LENGTH
 
 
+def client_address(request: Request) -> str:
+    """Address used to rate-limit failed logins; must not be something a caller can choose.
+
+    X-Forwarded-For is not used because callers can put any value in it. On
+    Render every request passes through Cloudflare, which sets CF-Connecting-IP
+    itself and rejects requests that already carry it. Elsewhere that header
+    could be forged, so only the connection's own address counts.
+    """
+    if os.getenv("RENDER"):  # set by Render on every service
+        cf_ip = request.headers.get("cf-connecting-ip", "").strip()
+        if cf_ip:
+            return cf_ip
+    return request.client.host if request.client else "unknown"
+
+
 def require_admin(request: Request, x_admin_token: Optional[str] = Header(None)) -> None:
-    client = (request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-              or (request.client.host if request.client else "unknown"))
+    client = client_address(request)
     if not admin_enabled():
         raise HTTPException(status_code=403, detail="Admin is not configured (set ADMIN_TOKEN, 24+ characters)")
     now = time.time()
