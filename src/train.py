@@ -75,9 +75,9 @@ def train():
     )
 
     models = {
-        "RandomForest": RandomForestClassifier(n_estimators=200),
+        "RandomForest": RandomForestClassifier(n_estimators=200, random_state=42),
         "LogisticRegression": LogisticRegression(max_iter=1000),
-        "XGBoost": XGBClassifier(eval_metric="logloss")
+        "XGBoost": XGBClassifier(eval_metric="logloss", random_state=42)
     }
 
     os.makedirs(f"models/{MODEL_VERSION}", exist_ok=True)
