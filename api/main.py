@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from api.model_registry import MODEL_VERSION, load_models
 from api.image_predict import image_model_loaded, model_card, predict_image
 from api.demo_page import DEMO_HTML
+from api.clinical_safety import uncertainty, tabular_quality
 from api.admin_page import ADMIN_HTML
 from api import admin
 
@@ -152,9 +153,19 @@ def list_models():
 @app.get("/model-card")
 def get_model_card():
     """How the image model was trained and how it scored on held-out data."""
-    card = model_card()
-    if not card:
-        return {"architecture": "efficientnet_b0", "note": "No evaluation card for this model version."}
+    card = dict(model_card())
+    card.update({
+        "intended_use": "Portfolio research demo on synthetic/demo data only.",
+        "out_of_scope": ["Hospital/live clinical use", "Diagnosis", "Treatment or referral decisions", "Real patient data"],
+        "limitations": [
+            "Not a medical device; no clinical validation, regulatory clearance, or hospital governance.",
+            "Image scores are uncalibrated; annotated, composite, colour or non-ultrasound images may be out of distribution.",
+            "Tabular AUC near 1.0 reflects TSH-driven separability in a historical dataset, not clinical performance.",
+            "Uncertain-band and OOD heuristics are safety prompts, not validated detectors.",
+        ],
+        "tabular_model_card": "docs/tabular-model-card.md in the GitHub repository",
+        "risk_register": "docs/clinical-readiness-risk-register.md in the GitHub repository",
+    })
     return card
 
 
@@ -189,6 +200,9 @@ def predict(data: PatientData, model_name: str = "RandomForest"):
         "probability_hypothyroid": round(p_hypo, 4),
         "threshold": 0.5,
         "score_note": "Uncalibrated model score, not a diagnosis or personal risk estimate.",
+        "uncertainty": uncertainty(p_hypo),
+        "assessment": "uncertain_abstain" if uncertainty(p_hypo)["uncertain"] else label,
+        "data_quality_warnings": tabular_quality(data),
         "disclaimer": "Research demo only. Not for clinical use.",
     }
 
@@ -260,6 +274,7 @@ async def predict_batch(file: UploadFile = File(..., description="CSV, one patie
         proba = model.predict_proba(frame)[:, list(model.classes_).index(HYPOTHYROID_CLASS)]
         for (row, _), p in zip(valid, proba):
             results.append({"row": row, "prediction": "hypothyroid" if p >= 0.5 else "negative",
+                            "assessment": "uncertain_abstain" if uncertainty(float(p))["uncertain"] else ("hypothyroid" if p >= 0.5 else "negative"),
                             "probability_hypothyroid": round(float(p), 4)})
 
     logging.info({"model": model_name, "batch_rows": len(raw), "scored": len(results), "errors": len(errors)})
