@@ -113,7 +113,7 @@ DEMO_HTML = """<!DOCTYPE html>
   </section>
 
   <footer>
-    Model card & limitations: <a href="/model-card">/model-card</a> · Health: <a href="/health">/health</a> · Status: <a href="/status">/status</a> ·
+    Model card & limitations (incl. tabular card + risk register): <a href="/model-card">/model-card</a> · Health: <a href="/health">/health</a> · Status: <a href="/status">/status</a> ·
     API docs: <a href="/docs">/docs</a> ·
     Code: <a href="https://github.com/lonewolf1621/thyroid-ml-system">github.com/lonewolf1621/thyroid-ml-system</a>
   </footer>
@@ -157,7 +157,7 @@ document.getElementById('tab').addEventListener('submit', async (e) => {
     if (!r.ok) throw new Error(plainError(j));
     out.innerHTML = '<div class="big">' + (j.prediction === 'hypothyroid' ? 'Hypothyroid model label' : 'Negative model label') + '</div>'
       + 'Hypothyroid model score: <b>' + pct(j.probability_hypothyroid) + '</b> (threshold 50%; not calibrated personal risk)' + bar(j.probability_hypothyroid)
-      + '<div class="hint">Scores are capped in display at &lt;1% / &gt;99%. Tabular AUC near 1.0 reflects a strongly separable historical dataset and may not generalise; see <a href="/model-card">model card</a>.</div>'
+      + (j.uncertainty?'<div class="hint"><strong>'+esc(j.assessment||'')+':</strong> '+esc(j.uncertainty.message)+'</div>':'') + ((j.data_quality_warnings||[]).length?'<div class="hint"><strong>Data-quality:</strong> '+j.data_quality_warnings.map(esc).join('<br>')+'</div>':'') + '<div class="hint">Scores are capped in display at &lt;1% / &gt;99%. Tabular AUC near 1.0 reflects a strongly separable historical dataset and may not generalise; see <a href="/model-card">model card</a>.</div>'
       + '<div style="margin-top:6px;color:var(--muted)">' + esc(j.model) + ' · model ' + esc(j.model_version) + '</div>';
   } catch (err) { out.textContent = 'Error: ' + err.message; }
   btn.disabled = false;
@@ -176,7 +176,7 @@ document.getElementById('img').addEventListener('submit', async (e) => {
     const probs=j.probabilities||{};
     out.innerHTML = '<div class="big">' + esc(j.prediction[0].toUpperCase() + j.prediction.slice(1)) + ' model label</div>'
       + 'Benign score: <b>' + pct(probs.benign ?? (j.prediction==='benign'?j.confidence:1-j.confidence)) + '</b> · Malignant score: <b>' + pct(probs.malignant ?? (j.prediction==='malignant'?j.confidence:1-j.confidence)) + '</b> (threshold 50%)' + bar(j.confidence)
-      + '<div class="hint">' + esc(j.warning || 'The model cannot verify this is a thyroid ultrasound; non-ultrasound images may still receive a label.') + '</div>'
+      + (j.assessment?'<div class="hint"><strong>Assessment: '+esc(j.assessment)+'</strong>'+(j.uncertainty?' — '+esc(j.uncertainty.message):'')+((j.image_quality&&j.image_quality.flags.length)?' Flags: '+j.image_quality.flags.map(esc).join(', '):'')+'</div>':'') + '<div class="hint">' + esc(j.warning || 'The model cannot verify this is a thyroid ultrasound; non-ultrasound images may still receive a label.') + '</div>'
       + '<div style="margin-top:6px;color:var(--muted)">' + esc(j.model) + '</div>'
       + (j.gradcam_png_base64 ? '<img alt="Grad-CAM heatmap" style="max-width:100%;margin-top:10px;border-radius:6px" src="data:image/png;base64,'
          + j.gradcam_png_base64 + '"><div style="color:var(--muted);font-size:13px">' + esc(j.gradcam_note) + '</div>' : '');

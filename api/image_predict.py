@@ -11,6 +11,7 @@ from fastapi import HTTPException, UploadFile
 from PIL import Image, UnidentifiedImageError
 
 from pathlib import Path
+from api.clinical_safety import uncertainty, image_quality
 
 import json
 
@@ -125,6 +126,8 @@ async def predict_image(file: UploadFile, explain: bool = False):
         probs = _torch.softmax(_model(img), dim=1)[0]
 
     pred = int(_torch.argmax(probs).item())
+    quality = image_quality(image)
+    unc = uncertainty(float(probs[1]))  # malignant probability near threshold
     result = {
         "prediction": LABELS[pred],
         "confidence": round(float(probs[pred]), 4),
@@ -132,6 +135,9 @@ async def predict_image(file: UploadFile, explain: bool = False):
         "model": "EfficientNet-B0 (transfer learning)",
         "threshold": 0.5,
         "input_spec": "Thyroid ultrasound JPG/PNG, max 10 MB; resized for EfficientNet-B0.",
+        "uncertainty": unc,
+        "image_quality": quality,
+        "assessment": "cannot_assess" if quality["cannot_assess"] else ("uncertain_abstain" if unc["uncertain"] else LABELS[pred]),
         "warning": ("The model cannot verify that this is a thyroid ultrasound. "
                     "Non-ultrasound or out-of-distribution images may still receive a label; "
                     "this is a demo model score, not a diagnosis."),
