@@ -1,0 +1,480 @@
+{
+  "provenance": "OpenML hypothyroid v1 (Garavan Institute / UCI)",
+  "n_rows": 3772,
+  "n_hypothyroid": 291,
+  "prevalence_hypothyroid": 0.0771,
+  "positive_class": "hypothyroid",
+  "cv": "stratified 5-fold, shuffle, random_state=42, preprocessing inside folds",
+  "duplicates": {
+    "exact_duplicate_rows": 61,
+    "rows_sharing_identical_features": 94,
+    "identical_feature_groups_with_conflicting_labels": 0
+  },
+  "models": {
+    "RandomForest": {
+      "oof_roc_auc": 0.9996,
+      "fold_roc_auc_mean": 0.9996,
+      "fold_roc_auc_std": 0.0003,
+      "fold_balanced_accuracy_mean": 0.9948,
+      "fold_balanced_accuracy_std": 0.0065,
+      "sensitivity_at_0.5": 0.9931,
+      "specificity_at_0.5": 0.9966,
+      "brier_score": 0.0058,
+      "ece_10bin": 0.0211,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "n": 3385,
+          "mean_predicted": 0.0073,
+          "observed_rate": 0.0
+        },
+        {
+          "bin": "0.1-0.2",
+          "n": 51,
+          "mean_predicted": 0.1431,
+          "observed_rate": 0.0196
+        },
+        {
+          "bin": "0.2-0.3",
+          "n": 17,
+          "mean_predicted": 0.2424,
+          "observed_rate": 0.0588
+        },
+        {
+          "bin": "0.3-0.4",
+          "n": 14,
+          "mean_predicted": 0.3632,
+          "observed_rate": 0.0
+        },
+        {
+          "bin": "0.4-0.5",
+          "n": 5,
+          "mean_predicted": 0.456,
+          "observed_rate": 0.2
+        },
+        {
+          "bin": "0.5-0.6",
+          "n": 9,
+          "mean_predicted": 0.5533,
+          "observed_rate": 0.4444
+        },
+        {
+          "bin": "0.6-0.7",
+          "n": 21,
+          "mean_predicted": 0.6519,
+          "observed_rate": 0.8571
+        },
+        {
+          "bin": "0.7-0.8",
+          "n": 69,
+          "mean_predicted": 0.761,
+          "observed_rate": 0.9565
+        },
+        {
+          "bin": "0.8-0.9",
+          "n": 120,
+          "mean_predicted": 0.855,
+          "observed_rate": 0.9917
+        },
+        {
+          "bin": "0.9-1.0",
+          "n": 81,
+          "mean_predicted": 0.9519,
+          "observed_rate": 1.0
+        }
+      ],
+      "thresholds": [
+        {
+          "threshold": 0.1,
+          "sensitivity": 1.0,
+          "specificity": 0.9718,
+          "precision": 0.7481,
+          "balanced_accuracy": 0.9859
+        },
+        {
+          "threshold": 0.2,
+          "sensitivity": 0.9966,
+          "specificity": 0.9865,
+          "precision": 0.8605,
+          "balanced_accuracy": 0.9915
+        },
+        {
+          "threshold": 0.3,
+          "sensitivity": 0.9931,
+          "specificity": 0.9914,
+          "precision": 0.906,
+          "balanced_accuracy": 0.9923
+        },
+        {
+          "threshold": 0.4,
+          "sensitivity": 0.9931,
+          "specificity": 0.9948,
+          "precision": 0.9414,
+          "balanced_accuracy": 0.994
+        },
+        {
+          "threshold": 0.5,
+          "sensitivity": 0.9931,
+          "specificity": 0.9966,
+          "precision": 0.9601,
+          "balanced_accuracy": 0.9948
+        },
+        {
+          "threshold": 0.6,
+          "sensitivity": 0.9794,
+          "specificity": 0.998,
+          "precision": 0.976,
+          "balanced_accuracy": 0.9887
+        },
+        {
+          "threshold": 0.7,
+          "sensitivity": 0.9175,
+          "specificity": 0.9989,
+          "precision": 0.9852,
+          "balanced_accuracy": 0.9582
+        },
+        {
+          "threshold": 0.8,
+          "sensitivity": 0.6976,
+          "specificity": 0.9997,
+          "precision": 0.9951,
+          "balanced_accuracy": 0.8487
+        },
+        {
+          "threshold": 0.9,
+          "sensitivity": 0.2955,
+          "specificity": 1.0,
+          "precision": 1.0,
+          "balanced_accuracy": 0.6478
+        }
+      ]
+    },
+    "LogisticRegression": {
+      "oof_roc_auc": 0.9842,
+      "fold_roc_auc_mean": 0.9852,
+      "fold_roc_auc_std": 0.0049,
+      "fold_balanced_accuracy_mean": 0.7527,
+      "fold_balanced_accuracy_std": 0.0417,
+      "sensitivity_at_0.5": 0.5086,
+      "specificity_at_0.5": 0.9966,
+      "brier_score": 0.0286,
+      "ece_10bin": 0.0371,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "n": 3307,
+          "mean_predicted": 0.0251,
+          "observed_rate": 0.0064
+        },
+        {
+          "bin": "0.1-0.2",
+          "n": 202,
+          "mean_predicted": 0.135,
+          "observed_rate": 0.2129
+        },
+        {
+          "bin": "0.2-0.3",
+          "n": 52,
+          "mean_predicted": 0.2447,
+          "observed_rate": 0.6538
+        },
+        {
+          "bin": "0.3-0.4",
+          "n": 29,
+          "mean_predicted": 0.3466,
+          "observed_rate": 0.8966
+        },
+        {
+          "bin": "0.4-0.5",
+          "n": 22,
+          "mean_predicted": 0.4554,
+          "observed_rate": 0.8636
+        },
+        {
+          "bin": "0.5-0.6",
+          "n": 15,
+          "mean_predicted": 0.5472,
+          "observed_rate": 0.8667
+        },
+        {
+          "bin": "0.6-0.7",
+          "n": 12,
+          "mean_predicted": 0.6545,
+          "observed_rate": 0.9167
+        },
+        {
+          "bin": "0.7-0.8",
+          "n": 7,
+          "mean_predicted": 0.7412,
+          "observed_rate": 0.8571
+        },
+        {
+          "bin": "0.8-0.9",
+          "n": 5,
+          "mean_predicted": 0.853,
+          "observed_rate": 1.0
+        },
+        {
+          "bin": "0.9-1.0",
+          "n": 121,
+          "mean_predicted": 0.9896,
+          "observed_rate": 0.9339
+        }
+      ],
+      "thresholds": [
+        {
+          "threshold": 0.1,
+          "sensitivity": 0.9278,
+          "specificity": 0.944,
+          "precision": 0.5806,
+          "balanced_accuracy": 0.9359
+        },
+        {
+          "threshold": 0.2,
+          "sensitivity": 0.7801,
+          "specificity": 0.9897,
+          "precision": 0.8631,
+          "balanced_accuracy": 0.8849
+        },
+        {
+          "threshold": 0.3,
+          "sensitivity": 0.6632,
+          "specificity": 0.9948,
+          "precision": 0.9147,
+          "balanced_accuracy": 0.829
+        },
+        {
+          "threshold": 0.4,
+          "sensitivity": 0.5739,
+          "specificity": 0.9957,
+          "precision": 0.9176,
+          "balanced_accuracy": 0.7848
+        },
+        {
+          "threshold": 0.5,
+          "sensitivity": 0.5086,
+          "specificity": 0.9966,
+          "precision": 0.925,
+          "balanced_accuracy": 0.7526
+        },
+        {
+          "threshold": 0.6,
+          "sensitivity": 0.4639,
+          "specificity": 0.9971,
+          "precision": 0.931,
+          "balanced_accuracy": 0.7305
+        },
+        {
+          "threshold": 0.7,
+          "sensitivity": 0.4261,
+          "specificity": 0.9974,
+          "precision": 0.9323,
+          "balanced_accuracy": 0.7118
+        },
+        {
+          "threshold": 0.8,
+          "sensitivity": 0.4055,
+          "specificity": 0.9977,
+          "precision": 0.9365,
+          "balanced_accuracy": 0.7016
+        },
+        {
+          "threshold": 0.9,
+          "sensitivity": 0.3883,
+          "specificity": 0.9977,
+          "precision": 0.9339,
+          "balanced_accuracy": 0.693
+        }
+      ]
+    },
+    "XGBoost": {
+      "oof_roc_auc": 0.9983,
+      "fold_roc_auc_mean": 0.9977,
+      "fold_roc_auc_std": 0.0036,
+      "fold_balanced_accuracy_mean": 0.9884,
+      "fold_balanced_accuracy_std": 0.0126,
+      "sensitivity_at_0.5": 0.9794,
+      "specificity_at_0.5": 0.9974,
+      "brier_score": 0.0037,
+      "ece_10bin": 0.0028,
+      "calibration_bins": [
+        {
+          "bin": "0.0-0.1",
+          "n": 3455,
+          "mean_predicted": 0.0005,
+          "observed_rate": 0.0006
+        },
+        {
+          "bin": "0.1-0.2",
+          "n": 9,
+          "mean_predicted": 0.1368,
+          "observed_rate": 0.3333
+        },
+        {
+          "bin": "0.2-0.3",
+          "n": 5,
+          "mean_predicted": 0.2347,
+          "observed_rate": 0.2
+        },
+        {
+          "bin": "0.3-0.4",
+          "n": 4,
+          "mean_predicted": 0.3403,
+          "observed_rate": 0.0
+        },
+        {
+          "bin": "0.4-0.5",
+          "n": 5,
+          "mean_predicted": 0.4439,
+          "observed_rate": 0.0
+        },
+        {
+          "bin": "0.5-0.6",
+          "n": 1,
+          "mean_predicted": 0.5512,
+          "observed_rate": 0.0
+        },
+        {
+          "bin": "0.6-0.7",
+          "n": 4,
+          "mean_predicted": 0.6482,
+          "observed_rate": 0.75
+        },
+        {
+          "bin": "0.7-0.8",
+          "n": 2,
+          "mean_predicted": 0.709,
+          "observed_rate": 1.0
+        },
+        {
+          "bin": "0.8-0.9",
+          "n": 7,
+          "mean_predicted": 0.8593,
+          "observed_rate": 0.5714
+        },
+        {
+          "bin": "0.9-1.0",
+          "n": 280,
+          "mean_predicted": 0.9903,
+          "observed_rate": 0.9857
+        }
+      ],
+      "thresholds": [
+        {
+          "threshold": 0.1,
+          "sensitivity": 0.9931,
+          "specificity": 0.992,
+          "precision": 0.9117,
+          "balanced_accuracy": 0.9925
+        },
+        {
+          "threshold": 0.2,
+          "sensitivity": 0.9828,
+          "specificity": 0.9937,
+          "precision": 0.9286,
+          "balanced_accuracy": 0.9882
+        },
+        {
+          "threshold": 0.3,
+          "sensitivity": 0.9794,
+          "specificity": 0.9948,
+          "precision": 0.9406,
+          "balanced_accuracy": 0.9871
+        },
+        {
+          "threshold": 0.4,
+          "sensitivity": 0.9794,
+          "specificity": 0.996,
+          "precision": 0.9532,
+          "balanced_accuracy": 0.9877
+        },
+        {
+          "threshold": 0.5,
+          "sensitivity": 0.9794,
+          "specificity": 0.9974,
+          "precision": 0.9694,
+          "balanced_accuracy": 0.9884
+        },
+        {
+          "threshold": 0.6,
+          "sensitivity": 0.9794,
+          "specificity": 0.9977,
+          "precision": 0.9727,
+          "balanced_accuracy": 0.9885
+        },
+        {
+          "threshold": 0.7,
+          "sensitivity": 0.9691,
+          "specificity": 0.998,
+          "precision": 0.9758,
+          "balanced_accuracy": 0.9835
+        },
+        {
+          "threshold": 0.8,
+          "sensitivity": 0.9622,
+          "specificity": 0.998,
+          "precision": 0.9756,
+          "balanced_accuracy": 0.9801
+        },
+        {
+          "threshold": 0.9,
+          "sensitivity": 0.9485,
+          "specificity": 0.9989,
+          "precision": 0.9857,
+          "balanced_accuracy": 0.9737
+        }
+      ]
+    }
+  },
+  "ablation_random_forest_oof_auc": {
+    "all_features": 0.9996,
+    "no_TSH": 0.847,
+    "no_FTI": 0.9994,
+    "no_TSH_no_FTI": 0.8341,
+    "labs_only": 0.9925,
+    "no_suspect_flags": 0.9942,
+    "no_labs": 0.6344
+  },
+  "random_forest_top_features_full_fit": [
+    {
+      "feature": "num__TSH",
+      "importance": 0.6028
+    },
+    {
+      "feature": "num__FTI",
+      "importance": 0.0984
+    },
+    {
+      "feature": "num__TT4",
+      "importance": 0.082
+    },
+    {
+      "feature": "num__T3",
+      "importance": 0.0355
+    },
+    {
+      "feature": "cat__on thyroxine_f",
+      "importance": 0.03
+    },
+    {
+      "feature": "num__age",
+      "importance": 0.028
+    },
+    {
+      "feature": "cat__on thyroxine_t",
+      "importance": 0.0277
+    },
+    {
+      "feature": "num__T4U",
+      "importance": 0.0248
+    },
+    {
+      "feature": "cat__thyroid surgery_t",
+      "importance": 0.0087
+    },
+    {
+      "feature": "cat__thyroid surgery_f",
+      "importance": 0.0083
+    }
+  ]
+}

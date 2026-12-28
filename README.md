@@ -36,15 +36,15 @@ flowchart LR
 
 ## Results
 
-**Tabular models** (hypothyroid dataset, stratified 80/20 split, ROC-AUC on the held-out 20% as logged in `mlflow.db`):
+**Tabular models** (Garavan hypothyroid dataset via OpenML, n=3,772, 291 hypothyroid / 7.7% prevalence; stratified 5-fold cross-validation, preprocessing fitted inside each fold, positive class = hypothyroid; reproduce with `python src/evaluate_tabular.py`, full data in [`docs/results/tabular_credibility.json`](docs/results/tabular_credibility.json)):
 
-| Model | Held-out ROC-AUC |
-|---|---|
-| RandomForest (200 trees) | 1.000 |
-| XGBoost | 1.000 (0.99995) |
-| LogisticRegression | 0.983 |
+| Model | OOF ROC-AUC | Fold AUC mean ± std | Balanced acc. mean ± std | Sensitivity @0.5 | Specificity @0.5 | Brier | ECE |
+|---|---|---|---|---|---|---|---|
+| RandomForest (200 trees) | 0.9996 | 0.9996 ± 0.0003 | 0.9948 ± 0.0065 | 0.993 | 0.997 | 0.0058 | 0.021 |
+| XGBoost | 0.9983 | 0.9977 ± 0.0036 | 0.9884 ± 0.0126 | 0.979 | 0.997 | 0.0037 | 0.003 |
+| LogisticRegression | 0.9842 | 0.9852 ± 0.0049 | 0.7527 ± 0.0417 | 0.509 | 0.997 | 0.0286 | 0.037 |
 
-The dataset is strongly separable on TSH and FTI, which is why tree models reach ~1.0; LogisticRegression is the more conservative reference point. **Caution:** a near-perfect AUC on one historical 80/20 split is a separability/leakage warning, not evidence of clinical performance. It has not been established by external validation or a properly nested cross-validation study, and displayed scores are uncalibrated model scores.
+**Leakage / separability check:** removing TSH drops RandomForest OOF AUC to 0.847; labs-only (TSH, T3, TT4, T4U, FTI) gives 0.993; removing clinician-suspicion/treatment flags and referral source gives 0.994; no labs at all gives 0.634. TSH alone carries 60% of RandomForest feature importance. So the near-perfect score is driven by TSH — a lab value that is itself part of how hypothyroidism is defined — not by preprocessing leakage (imputation/scaling/encoding are fitted inside each fold) or by referral/treatment flags. **Caution:** this is still not evidence of clinical performance: the dataset is historical, single-source, has 61 exact duplicate rows, and has no external validation. Displayed scores are uncalibrated model scores; XGBoost was best calibrated out-of-fold (ECE 0.003), LogisticRegression at a 0.5 threshold misses about half of hypothyroid cases despite AUC 0.984. See [`docs/tabular-model-card.md`](docs/tabular-model-card.md).
 
 **Image model** (EfficientNet-B0, ImageNet transfer learning, trained on TN5000's official train split, best epoch chosen on its validation split):
 
